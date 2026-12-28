@@ -1,0 +1,167 @@
+//! Single-instance guard and Windows system tray integration.
+
+use std::io::{BufRead, BufReader, Write};
+use std::sync::mpsc::Sender;
+
+use interprocess::local_socket::{GenericFilePath, ListenerOptions, Stream, ToFsName, prelude::*};
+
+pub const APP_ID: &str = "dev.simdrom.kiro";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SysEvent {
+    ShowWindow,
+    TogglePause,
+    Quit,
+}
+
+fn socket_path() -> std::path::PathBuf {
+    std::env::temp_dir().join("kiro-single-instance.sock")
+}
+
+/// If another instance is already running, ask it to show its window and return `true`.
+pub fn forward_show() -> bool {
+    let path = socket_path();
+    let Ok(name) = path.to_fs_name::<GenericFilePath>() else {
+        return false;
+    };
+    let Ok(mut stream) = Stream::connect(name) else {
+        return false;
+    };
+    let _ = writeln!(stream, "show");
+    let _ = stream.flush();
+    true
+}
+
+/// Listen for second-instance launches and forward `SysEvent::ShowWindow`.
+pub fn listen_single_instance(tx: Sender<SysEvent>, ctx: eframe::egui::Context) {
+    let path = socket_path();
+    let _ = std::fs::remove_file(&path);
+    let Ok(name) = path.to_fs_name::<GenericFilePath>() else {
+        return;
+    };
+    let Ok(listener) = ListenerOptions::new().name(name).create_sync() else {
+        return;
+    };
+    let _ = std::thread::Builder::new().name("kiro-ipc".into()).spawn(move || {
+        for conn in listener.incoming().flatten() {
+            let mut reader = BufReader::new(conn);
+            let mut line = String::new();
+            if reader.read_line(&mut line).is_ok() {
+                let _ = tx.send(SysEvent::ShowWindow);
+                ctx.request_repaint();
+            }
+        }
+    });
+}
+
+#[cfg(windows)]
+pub struct Tray {
+    _tray: tray_icon::TrayIcon,
+    status_item: muda::MenuItem,
+    pause_item: muda::MenuItem,
+    show_id: muda::MenuId,
+    pause_id: muda::MenuId,
+    quit_id: muda::MenuId,
+}
+
+#[cfg(windows)]
+impl Tray {
+    pub fn new(
+        icon_data: &eframe::egui::IconData,
+        tx: Sender<SysEvent>,
+        ctx: eframe::egui::Context,
+    ) -> Option<Self> {
+        let menu = muda::Menu::new();
+        let status_item = muda::MenuItem::new("Kiro · Idle", false, None);
+        let show_item = muda::MenuItem::new("Open Kiro", true, None);
+        let pause_item = muda::MenuItem::new("Pause tracking", true, None);
+        let quit_item = muda::MenuItem::new("Quit", true, None);
+
+        let show_id = show_item.id().clone();
+        let pause_id = pause_item.id().clone();
+        let quit_id = quit_item.id().clone();
+
+        let _ = menu.append(&status_item);
+        let _ = menu.append(&muda::PredefinedMenuItem::separator());
+        let _ = menu.append(&show_item);
+        let _ = menu.append(&pause_item);
+        let _ = menu.append(&muda::PredefinedMenuItem::separator());
+        let _ = menu.append(&quit_item);
+
+        let tray_icon =
+            tray_icon::Icon::from_rgba(icon_data.rgba.clone(), icon_data.width, icon_data.height).ok()?;
+        let tray = tray_icon::TrayIconBuilder::new()
+            .with_tooltip("Kiro 記録 — Game Time Tracker")
+            .with_icon(tray_icon)
+            .with_menu(Box::new(menu))
+            .with_menu_on_left_click(false)
+            .build()
+            .ok()?;
+
+        // Forward tray menu clicks into our event channel.
+        let show_id_c = show_id.clone();
+        let pause_id_c = pause_id.clone();
+        let quit_id_c = quit_id.clone();
+        let tx_m = tx.clone();
+        let ctx_m = ctx.clone();
+        muda::MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |ev: muda::MenuEvent| {
+            let msg = if ev.id == show_id_c {
+                Some(SysEvent::ShowWindow)
+            } else if ev.id == pause_id_c {
+                Some(SysEvent::TogglePause)
+            } else if ev.id == quit_id_c {
+                Some(SysEvent::Quit)
+            } else {
+                None
+            };
+            if let Some(m) = msg {
+                let _ = tx_m.send(m);
+                ctx_m.request_repaint();
+            }
+        })));
+
+        // Double-click or left-click tray icon to show window.
+        tray_icon::TrayIconEvent::set_event_handler(Some(move |ev: tray_icon::TrayIconEvent| {
+            if matches!(
+                ev,
+                tray_icon::TrayIconEvent::Click {
+                    button: tray_icon::MouseButton::Left,
+                    button_state: tray_icon::MouseButtonState::Up,
+                    ..
+                } | tray_icon::TrayIconEvent::DoubleClick { button: tray_icon::MouseButton::Left, .. }
+            ) {
+                let _ = tx.send(SysEvent::ShowWindow);
+                ctx.request_repaint();
+            }
+        }));
+
+        Some(Self { _tray: tray, status_item, pause_item, show_id, pause_id, quit_id })
+    }
+
+    pub fn set_status(&self, text: &str, paused: bool) {
+        self.status_item.set_text(text);
+        self.pause_item.set_text(if paused { "Resume tracking" } else { "Pause tracking" });
+        let _ = self._tray.set_tooltip(Some(text));
+    }
+
+    #[allow(dead_code)]
+    pub fn ids(&self) -> (&muda::MenuId, &muda::MenuId, &muda::MenuId) {
+        (&self.show_id, &self.pause_id, &self.quit_id)
+    }
+}
+
+#[cfg(not(windows))]
+pub struct Tray;
+
+#[cfg(not(windows))]
+impl Tray {
+    pub fn new(
+        _icon_data: &eframe::egui::IconData,
+        _tx: Sender<SysEvent>,
+        _ctx: eframe::egui::Context,
+    ) -> Option<Self> {
+        None
+    }
+
+    pub fn set_status(&self, _text: &str, _paused: bool) {}
+}

@@ -1,0 +1,35 @@
+[package]
+name = "kiro-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Lightweight background game playtime tracker for Windows"
+keywords = ["games", "playtime", "tracker", "statistics", "desktop"]
+categories = ["games", "gui"]
+default-run = "kiro"
+
+[[bin]]
+name = "kiro"
+path = "src/main.rs"
+
+[dependencies]
+kiro-core.workspace = true
+directories = "6"
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "links", "system_fonts", "wgpu", "persistence"] }
+image = { version = "0.25", default-features = false, features = ["png", "ico", "bmp"] }
+interprocess = "2"
+jiff = "1"
+rfd = { version = "0.18", default-features = false }
+serde = { version = "1", features = ["derive"] }
+sysinfo = { version = "0.33", default-features = false, features = ["system"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
+
+[target.'cfg(windows)'.dependencies]
+tray-icon = { version = "0.28", default-features = false }
+muda = { version = "0.22", default-features = false }
+
+[lints]
+workspace = true

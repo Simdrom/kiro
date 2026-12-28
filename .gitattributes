@@ -1,0 +1,10 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+*.rs text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.png binary
+*.ico binary
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=lf

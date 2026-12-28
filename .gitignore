@@ -1,0 +1,9 @@
+/target
+*.pdb
+*.log
+.env
+.env.*
+/dist
+.vs/
+.idea/
+/launch_local_kiro.ps1
