@@ -1,5 +1,8 @@
 name: Release
 
+# Publishes develop: main is fast-forwarded to it and tagged with the version in
+# Cargo.toml, the executable and zip are published, and develop moves to the next minor version.
+
 on:
   workflow_dispatch:
     inputs:
@@ -16,9 +19,9 @@ concurrency:
 
 jobs:
   prepare:
-    name: Prepare release
+    name: Check and describe
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -28,10 +31,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Version
+      - name: Version and preconditions
         id: version
         run: |
-          version=$(grep -m1 -oP '^version = "\K\d+\.\d+\.\d+(?=")' Cargo.toml)
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/develop ] || fail "Run this from develop, not $GITHUB_REF"
+          version=$(grep -m1 -oP '^version = "\K\d+\.\d+\.\d+(?=")' Cargo.toml) || fail "No X.Y.Z version in Cargo.toml"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            [ "$(git rev-parse "v$version^{commit}")" = "$GITHUB_SHA" ] || fail "v$version already exists on another commit"
+          fi
+          git merge-base --is-ancestor origin/main "$GITHUB_SHA" || fail "main has commits that develop lacks: merge main into develop first"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "## Kiro $version" >> "$GITHUB_STEP_SUMMARY"
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
@@ -44,6 +53,7 @@ jobs:
         run: |
           mkdir out
           git cliff --unreleased --tag "v$VERSION" --strip header > out/notes.md
+          [ -s out/notes.md ] || echo "Initial release of Kiro $VERSION." > out/notes.md
           cat out/notes.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -110,13 +120,55 @@ jobs:
         with:
           name: release-notes
           path: notes
-      - name: Publish release
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          persist-credentials: true
+      - name: Move main and tag
+        env:
+          TAG: v${{ needs.prepare.outputs.version }}
+        working-directory: repo
+        run: git push --atomic origin "$GITHUB_SHA:refs/heads/main" "$GITHUB_SHA:refs/tags/$TAG"
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.prepare.outputs.version }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 ||
-            gh release create "$TAG" --target "$GITHUB_SHA" --draft --title "Kiro ${TAG#v}" --notes-file notes/notes.md
+            gh release create "$TAG" --verify-tag --draft --title "Kiro ${TAG#v}" --notes-file notes/notes.md
           gh release upload "$TAG" dist/* --clobber
           gh release edit "$TAG" --draft=false --latest
+
+  next:
+    name: Next version on develop
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          persist-credentials: true
+      - name: Bump
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          if ! grep -q "^version = \"$VERSION\"$" Cargo.toml; then
+            echo "develop has already moved on from $VERSION"
+            exit 0
+          fi
+          IFS=. read -r major minor _ <<< "$VERSION"
+          next="$major.$((minor + 1)).0"
+          sed -i "s/^version = \"$VERSION\"$/version = \"$next\"/" Cargo.toml
+          sed -i "s/version = \"=$VERSION\"/version = \"=$next\"/" Cargo.toml
+          cargo update --workspace
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: start $next"
+          git push origin HEAD:develop
