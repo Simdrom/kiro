@@ -1711,7 +1711,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "kiro-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "directories",
  "eframe",
@@ -1730,7 +1730,7 @@ dependencies = [
 
 [[package]]
 name = "kiro-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "rusqlite",
