@@ -28,69 +28,71 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         }
     });
 
-    // Optional inline "Add game" drawer card.
-    if app.show_add_game {
-        add_game_card(app, ui);
-        ui.add_space(8.0);
-    }
-
-    // Status chips bar with counts.
-    ui.horizontal_wrapped(|ui| {
-        let all_count = app.games.iter().filter(|g| app.filter.include_hidden || !g.hidden).count();
-        if widgets::chip(ui, &p, &format!("All  {all_count}"), app.filter.status.is_none()).clicked() {
-            app.filter.status = None;
+    super::pad_right(ui, |ui| {
+        // Optional inline "Add game" drawer card.
+        if app.show_add_game {
+            add_game_card(app, ui);
+            ui.add_space(8.0);
         }
-        for st in GameStatus::ALL {
-            let cnt = app
-                .games
-                .iter()
-                .filter(|g| (app.filter.include_hidden || !g.hidden) && g.status == st)
-                .count();
-            if widgets::chip(ui, &p, &format!("{}  {cnt}", st.label()), app.filter.status == Some(st))
-                .clicked()
-            {
-                app.filter.status = if app.filter.status == Some(st) { None } else { Some(st) };
+
+        // Status chips bar with counts.
+        ui.horizontal_wrapped(|ui| {
+            let all_count = app.games.iter().filter(|g| app.filter.include_hidden || !g.hidden).count();
+            if widgets::chip(ui, &p, &format!("All  {all_count}"), app.filter.status.is_none()).clicked() {
+                app.filter.status = None;
             }
-        }
-    });
+            for st in GameStatus::ALL {
+                let cnt = app
+                    .games
+                    .iter()
+                    .filter(|g| (app.filter.include_hidden || !g.hidden) && g.status == st)
+                    .count();
+                if widgets::chip(ui, &p, &format!("{}  {cnt}", st.label()), app.filter.status == Some(st))
+                    .clicked()
+                {
+                    app.filter.status = if app.filter.status == Some(st) { None } else { Some(st) };
+                }
+            }
+        });
 
-    ui.add_space(6.0);
+        ui.add_space(6.0);
 
-    // Search + filters row.
-    ui.horizontal_wrapped(|ui| {
-        widgets::search_field(ui, &p, &mut app.filter.query, "Search title, exe, category…");
-        egui::ComboBox::from_id_salt("lib_launcher")
-            .selected_text(app.filter.launcher.map_or("All launchers", Launcher::label))
-            .show_ui(ui, |ui| {
-                ui.selectable_value(&mut app.filter.launcher, None, "All launchers");
-                for l in Launcher::ALL {
-                    ui.selectable_value(&mut app.filter.launcher, Some(l), l.label());
-                }
-            });
-        egui::ComboBox::from_id_salt("lib_period").selected_text(app.filter.period.label()).show_ui(
-            ui,
-            |ui| {
-                for per in Period::ALL {
-                    ui.selectable_value(&mut app.filter.period, per, per.label());
-                }
-            },
-        );
-        egui::ComboBox::from_id_salt("lib_sort").selected_text(app.filter.sort_by.label()).show_ui(
-            ui,
-            |ui| {
-                for s in SortBy::ALL {
-                    ui.selectable_value(&mut app.filter.sort_by, s, s.label());
-                }
-            },
-        );
-        let dir_icon = if app.filter.descending { icons::SORT_DESCENDING } else { icons::SORT_ASCENDING };
-        if widgets::icon_button(ui, &p, dir_icon, "Toggle sort direction").clicked() {
-            app.filter.descending = !app.filter.descending;
-        }
-        let hidden_lbl = if app.filter.include_hidden { "Hidden: on" } else { "Hidden: off" };
-        if widgets::chip(ui, &p, hidden_lbl, app.filter.include_hidden).clicked() {
-            app.filter.include_hidden = !app.filter.include_hidden;
-        }
+        // Search + filters row.
+        ui.horizontal_wrapped(|ui| {
+            widgets::search_field(ui, &p, &mut app.filter.query, "Search title, exe, category…");
+            egui::ComboBox::from_id_salt("lib_launcher")
+                .selected_text(app.filter.launcher.map_or("All launchers", Launcher::label))
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut app.filter.launcher, None, "All launchers");
+                    for l in Launcher::ALL {
+                        ui.selectable_value(&mut app.filter.launcher, Some(l), l.label());
+                    }
+                });
+            egui::ComboBox::from_id_salt("lib_period").selected_text(app.filter.period.label()).show_ui(
+                ui,
+                |ui| {
+                    for per in Period::ALL {
+                        ui.selectable_value(&mut app.filter.period, per, per.label());
+                    }
+                },
+            );
+            egui::ComboBox::from_id_salt("lib_sort").selected_text(app.filter.sort_by.label()).show_ui(
+                ui,
+                |ui| {
+                    for s in SortBy::ALL {
+                        ui.selectable_value(&mut app.filter.sort_by, s, s.label());
+                    }
+                },
+            );
+            let dir_icon = if app.filter.descending { icons::SORT_DESCENDING } else { icons::SORT_ASCENDING };
+            if widgets::icon_button(ui, &p, dir_icon, "Toggle sort direction").clicked() {
+                app.filter.descending = !app.filter.descending;
+            }
+            let hidden_lbl = if app.filter.include_hidden { "Hidden: on" } else { "Hidden: off" };
+            if widgets::chip(ui, &p, hidden_lbl, app.filter.include_hidden).clicked() {
+                app.filter.include_hidden = !app.filter.include_hidden;
+            }
+        });
     });
 
     ui.add_space(8.0);

@@ -14,22 +14,39 @@ use crate::format;
 use crate::theme::{self, Palette, blend};
 use crate::widgets;
 
+pub const CONTENT_PAD_X: i8 = 20;
+
+pub fn pad_right<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    egui::Frame::new()
+        .inner_margin(egui::Margin { left: 0, right: CONTENT_PAD_X, top: 0, bottom: 0 })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
+        .inner
+}
+
 pub fn header(app: &mut App, ui: &mut Ui, title: &str, right: impl FnOnce(&mut App, &mut Ui)) {
     let p = app.p;
-    ui.horizontal(|ui| {
-        ui.set_min_height(40.0);
-        widgets::title(ui, &p, title);
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| right(app, ui));
+    pad_right(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.set_min_height(40.0);
+            widgets::title(ui, &p, title);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| right(app, ui));
+        });
     });
     ui.add_space(6.0);
 }
 
 pub fn scroll(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, add: impl FnOnce(&mut Ui)) {
-    let max_w = ui.available_width();
+    let max_w = (ui.available_width() - f32::from(CONTENT_PAD_X)).max(0.0);
     egui::ScrollArea::vertical().id_salt(id).auto_shrink([false, false]).show(ui, |ui| {
-        ui.set_max_width(max_w);
-        add(ui);
-        ui.add_space(24.0);
+        egui::Frame::new()
+            .inner_margin(egui::Margin { left: 0, right: CONTENT_PAD_X, top: 0, bottom: 24 })
+            .show(ui, |ui| {
+                ui.set_max_width(max_w);
+                add(ui);
+            });
     });
 }
 

@@ -18,37 +18,39 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         }
     });
 
-    // Filters bar.
-    ui.horizontal_wrapped(|ui| {
-        widgets::search_field(ui, &p, &mut app.session_filter.query, "Filter by game or launcher…");
-        egui::ComboBox::from_id_salt("sess_launcher")
-            .selected_text(app.session_filter.launcher.map_or("All launchers", Launcher::label))
-            .show_ui(ui, |ui| {
-                ui.selectable_value(&mut app.session_filter.launcher, None, "All launchers");
-                for l in Launcher::ALL {
-                    ui.selectable_value(&mut app.session_filter.launcher, Some(l), l.label());
-                }
-            });
-        egui::ComboBox::from_id_salt("sess_period").selected_text(app.session_filter.period.label()).show_ui(
-            ui,
-            |ui| {
-                for per in Period::ALL {
-                    ui.selectable_value(&mut app.session_filter.period, per, per.label());
-                }
-            },
+    let rows: Vec<_> = super::pad_right(ui, |ui| {
+        // Filters bar.
+        ui.horizontal_wrapped(|ui| {
+            widgets::search_field(ui, &p, &mut app.session_filter.query, "Filter by game or launcher…");
+            egui::ComboBox::from_id_salt("sess_launcher")
+                .selected_text(app.session_filter.launcher.map_or("All launchers", Launcher::label))
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut app.session_filter.launcher, None, "All launchers");
+                    for l in Launcher::ALL {
+                        ui.selectable_value(&mut app.session_filter.launcher, Some(l), l.label());
+                    }
+                });
+            egui::ComboBox::from_id_salt("sess_period")
+                .selected_text(app.session_filter.period.label())
+                .show_ui(ui, |ui| {
+                    for per in Period::ALL {
+                        ui.selectable_value(&mut app.session_filter.period, per, per.label());
+                    }
+                });
+            ui.add(egui::Slider::new(&mut app.session_filter.min_minutes, 0..=180).text("min+"));
+        });
+
+        let rows: Vec<_> = app.session_filter.apply(&app.sessions, now).into_iter().cloned().collect();
+        let total_secs: i64 = rows.iter().map(|s| s.duration_secs).sum();
+
+        ui.add_space(4.0);
+        ui.label(
+            egui::RichText::new(format!("{} sessions · {}", rows.len(), format::duration(total_secs)))
+                .size(12.5)
+                .color(p.dim),
         );
-        ui.add(egui::Slider::new(&mut app.session_filter.min_minutes, 0..=180).text("min+"));
+        rows
     });
-
-    let rows: Vec<_> = app.session_filter.apply(&app.sessions, now).into_iter().cloned().collect();
-    let total_secs: i64 = rows.iter().map(|s| s.duration_secs).sum();
-
-    ui.add_space(4.0);
-    ui.label(
-        egui::RichText::new(format!("{} sessions · {}", rows.len(), format::duration(total_secs)))
-            .size(12.5)
-            .color(p.dim),
-    );
     ui.add_space(6.0);
 
     super::scroll(ui, "sessions", |ui| {
