@@ -5,6 +5,8 @@ use std::sync::mpsc::Sender;
 
 use interprocess::local_socket::{GenericFilePath, ListenerOptions, Stream, ToFsName, prelude::*};
 
+use crate::i18n::t;
+
 pub const APP_ID: &str = "dev.simdrom.kiro";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,7 +49,12 @@ pub fn listen_single_instance(tx: Sender<SysEvent>, ctx: eframe::egui::Context) 
             let mut reader = BufReader::new(conn);
             let mut line = String::new();
             if reader.read_line(&mut line).is_ok() {
-                let _ = tx.send(SysEvent::ShowWindow);
+                let event = if line.trim().eq_ignore_ascii_case("quit") {
+                    SysEvent::Quit
+                } else {
+                    SysEvent::ShowWindow
+                };
+                let _ = tx.send(event);
                 ctx.request_repaint();
             }
         }
@@ -72,10 +79,10 @@ impl Tray {
         ctx: eframe::egui::Context,
     ) -> Option<Self> {
         let menu = muda::Menu::new();
-        let status_item = muda::MenuItem::new("Kiro · Idle", false, None);
-        let show_item = muda::MenuItem::new("Open Kiro", true, None);
-        let pause_item = muda::MenuItem::new("Pause tracking", true, None);
-        let quit_item = muda::MenuItem::new("Quit", true, None);
+        let status_item = muda::MenuItem::new(t("Kiro 記録 · Idle"), false, None);
+        let show_item = muda::MenuItem::new(t("Open Kiro"), true, None);
+        let pause_item = muda::MenuItem::new(t("Pause tracking"), true, None);
+        let quit_item = muda::MenuItem::new(t("Quit"), true, None);
 
         let show_id = show_item.id().clone();
         let pause_id = pause_item.id().clone();
@@ -140,7 +147,7 @@ impl Tray {
 
     pub fn set_status(&self, text: &str, paused: bool) {
         self.status_item.set_text(text);
-        self.pause_item.set_text(if paused { "Resume tracking" } else { "Pause tracking" });
+        self.pause_item.set_text(if paused { t("Resume tracking") } else { t("Pause tracking") });
         let _ = self._tray.set_tooltip(Some(text));
     }
 

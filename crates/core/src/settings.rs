@@ -144,6 +144,7 @@ pub struct Settings {
     pub density: Density,
     pub corners: Corners,
     pub icon: AppIcon,
+    pub language: String,
     pub high_contrast: bool,
     pub animations: bool,
     pub clock_24h: bool,
@@ -154,6 +155,9 @@ pub struct Settings {
     pub tracking_paused: bool,
     pub auto_detect_launchers: bool,
     pub ignored_exes: Vec<String>,
+    pub check_updates: bool,
+    pub skipped_version: String,
+    pub last_update_check: i64,
 }
 
 impl Default for Settings {
@@ -164,6 +168,7 @@ impl Default for Settings {
             density: Density::Normal,
             corners: Corners::Rounded,
             icon: AppIcon::Ink,
+            language: String::new(),
             high_contrast: false,
             animations: true,
             clock_24h: true,
@@ -174,6 +179,9 @@ impl Default for Settings {
             tracking_paused: false,
             auto_detect_launchers: true,
             ignored_exes: Vec::new(),
+            check_updates: true,
+            skipped_version: String::new(),
+            last_update_check: 0,
         }
     }
 }

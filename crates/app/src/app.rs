@@ -9,10 +9,11 @@ use eframe::egui::{
 use kiro_core::{CustomRule, Game, GameFilter, Launcher, Session, SessionFilter, Settings, Store};
 
 use crate::exe_icon::IconCache;
+use crate::i18n::{t, tf};
 use crate::system::{SysEvent, Tray};
 use crate::theme::{self, Palette, blend};
 use crate::tracker::{ActiveGame, TrackerConfig, TrackerEvent, TrackerHandle};
-use crate::{format, icon, icons, ui, widgets};
+use crate::{format, icon, icons, ui, updates, widgets};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
@@ -69,6 +70,16 @@ pub struct App {
 
     toast: Option<(String, Instant)>,
     last_system_dark: bool,
+
+    // Updates
+    pub update: Option<updates::Release>,
+    pub update_checking: bool,
+    pub update_result: Option<bool>,
+    pub installable: bool,
+    pub installing: bool,
+    pub install_error: Option<String>,
+    update_rx: Option<Receiver<Result<updates::Release, String>>>,
+    install_rx: Option<Receiver<Result<std::path::PathBuf, String>>>,
 }
 
 pub fn min_size() -> Vec2 {
@@ -141,8 +152,21 @@ impl App {
             rule_launcher: Launcher::Standalone,
             toast: None,
             last_system_dark: system_dark,
+            update: None,
+            update_checking: false,
+            update_result: None,
+            installable: updates::is_installed(),
+            installing: false,
+            install_error: None,
+            update_rx: None,
+            install_rx: None,
         };
         app.sync_tray();
+        let mut app = app;
+        let now = format::now_unix();
+        if app.settings.check_updates && now.saturating_sub(app.settings.last_update_check) >= 86_400 {
+            app.check_updates(ctx);
+        }
         app
     }
 
@@ -159,11 +183,11 @@ impl App {
     fn sync_tray(&self) {
         if let Some(ref tray) = self.tray {
             let status = if self.settings.tracking_paused {
-                "Kiro 記録 · Paused".to_owned()
+                t("Kiro 記録 · Paused").to_owned()
             } else if let Some(first) = self.active.first() {
-                format!("Playing: {}", first.title)
+                tf("Playing: {}", &[&first.title])
             } else {
-                "Kiro 記録 · Idle".to_owned()
+                t("Kiro 記録 · Idle").to_owned()
             };
             tray.set_status(&status, self.settings.tracking_paused);
         }
@@ -191,6 +215,7 @@ impl App {
 
     pub fn apply_settings(&mut self, next: Settings, icon_changed: bool, ctx: &egui::Context) {
         self.settings = next;
+        crate::i18n::set(&self.settings.language);
         let _ = self.store.save_settings(&self.settings);
         let sys_dark = ctx.system_theme().map(|t| t == egui::Theme::Dark).unwrap_or(self.last_system_dark);
         self.p = Palette::from_settings(&self.settings, sys_dark);
@@ -334,7 +359,92 @@ impl App {
         }
     }
 
+    pub fn check_updates(&mut self, ctx: &egui::Context) {
+        if self.update_checking {
+            return;
+        }
+        self.update_checking = true;
+        self.update_result = None;
+        self.install_error = None;
+        let (tx, rx) = mpsc::channel();
+        let ctx_c = ctx.clone();
+        std::thread::spawn(move || {
+            let res = updates::check_latest();
+            let _ = tx.send(res);
+            ctx_c.request_repaint();
+        });
+        self.update_rx = Some(rx);
+    }
+
+    pub fn install_update(&mut self, ctx: &egui::Context) {
+        let Some(r) = self.update.clone() else { return };
+        if self.installing || !self.installable || !r.installable() {
+            return;
+        }
+        self.installing = true;
+        self.install_error = None;
+        let (tx, rx) = mpsc::channel();
+        let ctx_c = ctx.clone();
+        std::thread::spawn(move || {
+            let res = updates::download_setup(&r);
+            let _ = tx.send(res);
+            ctx_c.request_repaint();
+        });
+        self.install_rx = Some(rx);
+    }
+
+    pub fn skip_update(&mut self, version: String) {
+        self.settings.skipped_version = version;
+        self.update = None;
+        let _ = self.store.save_settings(&self.settings);
+    }
+
     fn drain_events(&mut self, ctx: &egui::Context) {
+        if let Some(rx) = &self.update_rx
+            && let Ok(res) = rx.try_recv()
+        {
+            self.update_rx = None;
+            self.update_checking = false;
+            self.settings.last_update_check = format::now_unix();
+            let _ = self.store.save_settings(&self.settings);
+            match res {
+                Ok(r) => {
+                    let newer = updates::compare(&r.version, env!("CARGO_PKG_VERSION"))
+                        == std::cmp::Ordering::Greater;
+                    if newer && r.version != self.settings.skipped_version {
+                        self.update = Some(r);
+                        self.update_result = None;
+                    } else {
+                        self.update = None;
+                        self.update_result = Some(true);
+                    }
+                }
+                Err(e) => {
+                    tracing::warn!("update check failed: {e}");
+                    self.update_result = Some(false);
+                }
+            }
+        }
+
+        if let Some(rx) = &self.install_rx
+            && let Ok(res) = rx.try_recv()
+        {
+            self.install_rx = None;
+            self.installing = false;
+            match res {
+                Ok(path) => match updates::launch_setup(&path) {
+                    Ok(()) => {
+                        self.quitting = true;
+                        self.tracker.stop();
+                        self.drain_tracker_only();
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                    Err(e) => self.install_error = Some(e),
+                },
+                Err(e) => self.install_error = Some(e),
+            }
+        }
+
         while let Ok(ev) = self.tracker_rx.try_recv() {
             match ev {
                 TrackerEvent::Active(list) => {
@@ -409,11 +519,11 @@ impl App {
             ui.add_space(18.0);
 
             let items = [
-                (Route::Dashboard, icons::HOUSE, "Dashboard"),
-                (Route::Library, icons::GAME_CONTROLLER, "Library"),
-                (Route::Sessions, icons::CLOCK_COUNTER_CLOCKWISE, "Sessions"),
-                (Route::Analytics, icons::CHART_BAR, "Analytics"),
-                (Route::Settings, icons::GEAR, "Settings"),
+                (Route::Dashboard, icons::HOUSE, t("Dashboard")),
+                (Route::Library, icons::GAME_CONTROLLER, t("Library")),
+                (Route::Sessions, icons::CLOCK_COUNTER_CLOCKWISE, t("Sessions")),
+                (Route::Analytics, icons::CHART_BAR, t("Analytics")),
+                (Route::Settings, icons::GEAR, t("Settings")),
             ];
 
             for (r, ico, lbl) in items {

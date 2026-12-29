@@ -3,12 +3,14 @@
 mod app;
 mod exe_icon;
 mod format;
+mod i18n;
 mod icon;
 mod icons;
 mod system;
 mod theme;
 mod tracker;
 mod ui;
+mod updates;
 mod widgets;
 
 use std::sync::mpsc;
@@ -47,6 +49,7 @@ fn run(hidden: bool) -> Result<(), AnyError> {
     std::fs::create_dir_all(&data)?;
     let store = Store::open(&data.join("kiro.db"))?;
     let s = store.settings()?;
+    i18n::set(&s.language);
     let start_hidden = hidden || s.start_hidden;
     let icon_data = icon::render(s.icon, 128);
 

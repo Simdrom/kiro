@@ -18,6 +18,8 @@ pub enum StoreError {
     Io(#[from] std::io::Error),
 }
 
+pub const SCHEMA_VERSION: i64 = 1;
+
 pub struct Store {
     conn: Connection,
     path: Option<PathBuf>,
@@ -70,6 +72,7 @@ impl Store {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.execute_batch(SCHEMA)?;
+        conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(Self { conn, path: Some(path.to_owned()) })
     }
 
@@ -77,7 +80,18 @@ impl Store {
         let conn = Connection::open_in_memory()?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.execute_batch(SCHEMA)?;
+        conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(Self { conn, path: None })
+    }
+
+    /// Reads the database schema version without creating or modifying the file.
+    pub fn schema_of(path: &Path) -> Result<Option<i64>, StoreError> {
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        Ok(Some(version))
     }
 
     pub fn db_size_bytes(&self) -> u64 {

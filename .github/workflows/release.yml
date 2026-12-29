@@ -50,10 +50,27 @@ jobs:
       - name: Notes
         env:
           VERSION: ${{ steps.version.outputs.version }}
+        # What users read first is the English of crates/setup/whats-new.txt, the same lines
+        # the setup shows; the commits follow, for the details.
         run: |
           mkdir out
-          git cliff --unreleased --tag "v$VERSION" --strip header > out/notes.md
-          [ -s out/notes.md ] || echo "Initial release of Kiro $VERSION." > out/notes.md
+          awk -v want="[$VERSION]" '
+            { sub(/\r$/, ""); sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") }
+            /^(#|$)/ { next }
+            /^\[/ { on = ($0 == want); next }
+            on { split($0, cell, "|"); sub(/[ \t]+$/, "", cell[1]); print "- " cell[1] }
+          ' crates/setup/whats-new.txt > out/whats-new.md
+          if [ ! -s out/whats-new.md ]; then
+            echo "::error file=crates/setup/whats-new.txt::No changes under [$VERSION]: add what is new for users, in every language, before releasing"
+            exit 1
+          fi
+          {
+            cat out/whats-new.md
+            echo
+            echo "## Changes in detail"
+            echo
+            git cliff --unreleased --tag "v$VERSION" --strip header
+          } > out/notes.md
           cat out/notes.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -77,11 +94,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: kiro-${{ github.sha }}
           path: in
-      - name: Archive and checksums
+      - name: Archive and installer
         shell: pwsh
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -89,9 +109,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $name = "kiro-$env:VERSION-windows-x64"
           New-Item -ItemType Directory $name, dist | Out-Null
-          Copy-Item in/* $name
+          Copy-Item in/kiro.exe, in/THIRD-PARTY-LICENSES.html, README.md, crates/app/assets/fonts/PHOSPHOR-LICENSE.txt $name
           Compress-Archive $name "dist/$name.zip"
-          Copy-Item in/kiro.exe "dist/$name.exe"
+          Copy-Item in/kiro-setup.exe "dist/$name-setup.exe"
       - name: Checksums
         shell: bash
         working-directory: dist
@@ -167,6 +187,10 @@ jobs:
           next="$major.$((minor + 1)).0"
           sed -i "s/^version = \"$VERSION\"$/version = \"$next\"/" Cargo.toml
           sed -i "s/version = \"=$VERSION\"/version = \"=$next\"/" Cargo.toml
+          # An empty section for the next version, filled as changes land; CI checks it is there.
+          awk -v next_version="$next" '!done && /^\[/ { print "[" next_version "]"; print ""; done = 1 } { print }' \
+            crates/setup/whats-new.txt > "$RUNNER_TEMP/whats-new.txt"
+          mv "$RUNNER_TEMP/whats-new.txt" crates/setup/whats-new.txt
           cargo update --workspace
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

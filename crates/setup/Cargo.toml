@@ -1,0 +1,48 @@
+[package]
+name = "kiro-setup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+description = "Installs, updates and uninstalls Kiro"
+
+# The program goes inside at build time: KIRO_PAYLOAD is the folder with kiro.exe and
+# THIRD-PARTY-LICENSES.html. Without it the setup builds, but has nothing to install.
+[[bin]]
+name = "kiro-setup"
+path = "src/main.rs"
+
+[dependencies]
+kiro-core.workspace = true
+directories = "6"
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "system_fonts", "wgpu"] }
+interprocess = "2"
+miniz_oxide = "0.9"
+sys-locale = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101"
+windows = { version = "0.101", features = ["Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_UI_Shell"] }
+
+[build-dependencies]
+miniz_oxide = "0.9"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"
+
+# The workspace forbids unsafe code; shortcuts and process inspection need COM/Win32, so here it
+# is denied and allowed only in win.rs.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+panic = "warn"
