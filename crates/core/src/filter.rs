@@ -71,15 +71,15 @@ impl Period {
         match self {
             Self::AllTime => None,
             Self::Today => today.and_then(|d| start_of_local_day(d, tz)).or(Some(now - DAY)),
-            Self::Last7Days => today
-                .and_then(|d| start_of_local_day(days_ago_date(d, 6), tz))
-                .or(Some(now - 7 * DAY)),
-            Self::Last30Days => today
-                .and_then(|d| start_of_local_day(days_ago_date(d, 29), tz))
-                .or(Some(now - 30 * DAY)),
-            Self::Last90Days => today
-                .and_then(|d| start_of_local_day(days_ago_date(d, 89), tz))
-                .or(Some(now - 90 * DAY)),
+            Self::Last7Days => {
+                today.and_then(|d| start_of_local_day(days_ago_date(d, 6), tz)).or(Some(now - 7 * DAY))
+            }
+            Self::Last30Days => {
+                today.and_then(|d| start_of_local_day(days_ago_date(d, 29), tz)).or(Some(now - 30 * DAY))
+            }
+            Self::Last90Days => {
+                today.and_then(|d| start_of_local_day(days_ago_date(d, 89), tz)).or(Some(now - 90 * DAY))
+            }
             Self::ThisYear => today
                 .and_then(|d| Date::new(d.year(), 1, 1).ok())
                 .and_then(|jan1| start_of_local_day(jan1, tz))
