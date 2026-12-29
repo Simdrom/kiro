@@ -1,0 +1,1 @@
+Kiro is an independent project, not affiliated with any game launcher or storefront. · [Repository](https://github.com/Simdrom/kiro) · [Releases](https://github.com/Simdrom/kiro/releases) · [Report a vulnerability](https://github.com/Simdrom/kiro/security/advisories/new)
