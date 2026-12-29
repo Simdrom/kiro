@@ -6,6 +6,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 
+use crate::filter::Period;
 use crate::model::{Game, GameStatus, Launcher, Session};
 
 #[derive(Debug, Clone, Default)]
@@ -68,8 +69,8 @@ pub fn compute_overview(games: &[Game], sessions: &[Session], now: i64) -> Overv
     let total_secs: i64 = visible.iter().map(|g| g.total_secs).sum();
 
     let today = local_date(now);
-    let week_cut = now - 7 * 86_400;
-    let month_cut = now - 30 * 86_400;
+    let week_cut = Period::Last7Days.cutoff_unix(now);
+    let month_cut = Period::Last30Days.cutoff_unix(now);
 
     let mut today_secs = 0;
     let mut week_secs = 0;
@@ -86,10 +87,10 @@ pub fn compute_overview(games: &[Game], sessions: &[Session], now: i64) -> Overv
                 today_secs += s.duration_secs;
             }
         }
-        if s.started_at >= week_cut {
+        if week_cut.is_some_and(|c| s.started_at >= c) {
             week_secs += s.duration_secs;
         }
-        if s.started_at >= month_cut {
+        if month_cut.is_some_and(|c| s.started_at >= c) {
             month_secs += s.duration_secs;
         }
         if s.duration_secs > longest_session_secs {
