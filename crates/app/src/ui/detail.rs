@@ -1,12 +1,111 @@
 //! Game detail view: hero banner, stats, 14-day chart, editable metadata and session history.
 
 use eframe::egui::{self, Align, Align2, Layout, Ui, vec2};
-use kiro_core::{GameStatus, Launcher, stats};
+use kiro_core::{CustomRule, Game, GameStatus, Launcher, stats};
 
 use crate::app::{App, Route};
 use crate::theme::{self, blend};
 use crate::widgets::{self, card, fact, kpi_card, section, separator};
 use crate::{format, icons};
+
+const PRESET_CATEGORIES: &[&str] = &[
+    "Action",
+    "Adventure",
+    "Card / Board",
+    "Co-op",
+    "Fighting",
+    "FPS",
+    "Horror",
+    "Indie",
+    "MMORPG",
+    "MOBA",
+    "Platformer",
+    "Puzzle",
+    "Racing",
+    "Roguelike",
+    "RPG",
+    "Sandbox",
+    "Shooter",
+    "Simulation",
+    "Sports",
+    "Strategy",
+    "Survival",
+];
+
+fn category_options(games: &[Game], rules: &[CustomRule]) -> Vec<String> {
+    let mut opts: Vec<String> = Vec::new();
+    let mut push_unique = |raw: &str| {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() && !opts.iter().any(|existing| existing.eq_ignore_ascii_case(trimmed)) {
+            opts.push(trimmed.to_owned());
+        }
+    };
+    for cat in PRESET_CATEGORIES {
+        push_unique(cat);
+    }
+    for g in games {
+        push_unique(&g.category);
+    }
+    for r in rules {
+        push_unique(&r.category);
+    }
+    opts.sort_by_key(|a| a.to_ascii_lowercase());
+    opts
+}
+
+fn category_picker(
+    ui: &mut Ui,
+    game_id: i64,
+    games: &[Game],
+    rules: &[CustomRule],
+    value: &mut String,
+) -> bool {
+    let mut changed = false;
+    let current = value.trim().to_owned();
+    let selected_label = if current.is_empty() { "Uncategorized" } else { current.as_str() };
+    let options = category_options(games, rules);
+
+    egui::ComboBox::from_id_salt(("det_category", game_id))
+        .selected_text(selected_label)
+        .height(360.0)
+        .width(150.0)
+        .show_ui(ui, |ui| {
+            if ui.selectable_label(current.is_empty(), "Uncategorized").clicked() && !current.is_empty() {
+                value.clear();
+                changed = true;
+            }
+            ui.separator();
+            for opt in options {
+                let is_selected = current.eq_ignore_ascii_case(&opt);
+                if ui.selectable_label(is_selected, &opt).clicked() && current != opt {
+                    *value = opt;
+                    changed = true;
+                }
+            }
+        });
+
+    let draft_id = egui::Id::unique(("det_category_draft", game_id));
+    let mut draft = ui.data_mut(|d| d.get_temp::<String>(draft_id).unwrap_or_default());
+    let resp = ui.add(egui::TextEdit::singleline(&mut draft).hint_text("Custom…").desired_width(120.0));
+    let commit = resp.lost_focus() && !draft.trim().is_empty();
+    if commit {
+        let trimmed = draft.trim().to_owned();
+        if value.trim() != trimmed {
+            *value = trimmed;
+            changed = true;
+        }
+        draft.clear();
+    }
+    ui.data_mut(|d| {
+        if draft.is_empty() {
+            d.remove::<String>(draft_id);
+        } else {
+            d.insert_temp(draft_id, draft);
+        }
+    });
+
+    changed
+}
 
 pub fn show(app: &mut App, ui: &mut Ui, game_id: i64) {
     let p = app.p;
@@ -111,17 +210,7 @@ pub fn show(app: &mut App, ui: &mut Ui, game_id: i64) {
             separator(ui, &p);
             ui.horizontal_wrapped(|ui| {
                 ui.add_sized([90.0, 28.0], egui::Label::new("Category"));
-                if ui
-                    .add(
-                        egui::TextEdit::singleline(&mut edited.category)
-                            .hint_text("RPG, FPS, Indie…")
-                            .desired_width(180.0),
-                    )
-                    .lost_focus()
-                    && edited.category != game.category
-                {
-                    changed = true;
-                }
+                changed |= category_picker(ui, game_id, &app.games, &app.custom_rules, &mut edited.category);
                 ui.add_space(12.0);
                 ui.label("Score");
                 let mut sc = edited.score.unwrap_or(0);
