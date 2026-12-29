@@ -720,7 +720,12 @@ impl eframe::App for App {
         }
 
         egui::CentralPanel::default()
-            .frame(Frame::new().fill(p.bg).inner_margin(Margin::symmetric(20, 16)))
+            .frame(Frame::new().fill(p.bg).inner_margin(Margin {
+                left: ui::CONTENT_PAD_X,
+                right: 0,
+                top: 16,
+                bottom: 0,
+            }))
             .show(ui, |ui| match self.route {
                 Route::Dashboard => ui::dashboard::show(self, ui),
                 Route::Library => ui::library::show(self, ui),
