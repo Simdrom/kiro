@@ -53,6 +53,30 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked --no-fail-fast
 
+  whats-new:
+    name: What's new
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # A reminder, not a failure: not every feat or fix is something users notice.
+      - name: Changes for users are in whats-new.txt
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || exit 0
+          commits=$(git log --format=%s "$BASE..$HEAD" | grep -E '^(feat|fix)(\(.+\))?!?:' || true)
+          [ -n "$commits" ] || exit 0
+          if git diff --quiet "$BASE...$HEAD" -- crates/setup/whats-new.txt; then
+            echo "::warning file=crates/setup/whats-new.txt::New features or fixes, but no line in whats-new.txt. If users will notice them, add one under the first [version]."
+            echo "$commits"
+          fi
+
   msrv:
     name: Minimum Rust version
     if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
@@ -91,13 +115,36 @@ jobs:
         with:
           key: release
           save-if: ${{ github.ref == 'refs/heads/develop' }}
-      - run: cargo build --release --locked -p kiro-app
-      - name: Stage binary
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-about@0.9.3
+          fallback: none
+      - name: Program and licences
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory out | Out-Null
+          $here = $PWD.Path
+          $about = Start-Job {
+            Set-Location $using:here
+            cargo about generate --locked --fail -o out/THIRD-PARTY-LICENSES.html about.hbs 2>&1
+            "exit=$LASTEXITCODE"
+          }
+          cargo build --release --locked -p kiro-app
+          $built = $LASTEXITCODE
+          $output = @(Receive-Job $about -Wait)
+          $output | Select-Object -SkipLast 1 | Out-Host
+          if ($built) { exit $built }
+          if ($output[-1] -ne 'exit=0') { Write-Host "cargo about: $($output[-1])"; exit 1 }
           Copy-Item target/release/kiro.exe out/
-          Copy-Item README.md, crates/app/assets/fonts/PHOSPHOR-LICENSE.txt out/
+      - name: Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:KIRO_PAYLOAD = "$PWD/out"
+          cargo build --release --locked -p kiro-setup
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item target/release/kiro-setup.exe out/kiro-setup.exe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kiro-${{ github.sha }}

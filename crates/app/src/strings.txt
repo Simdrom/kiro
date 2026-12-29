@@ -1,0 +1,67 @@
+Dashboard|Resumen|Tableau de bord|Übersicht|Panoramica|Oversikt|대시보드
+Library|Biblioteca|Bibliothèque|Bibliothek|Libreria|Bibliotek|라이브러리
+Sessions|Sesiones|Sessions|Sitzungen|Sessioni|Økter|세션
+Analytics|Estadísticas|Analyses|Statistiken|Statistiche|Analyse|분석
+Settings|Ajustes|Réglages|Einstellungen|Impostazioni|Innstillinger|설정
+Appearance|Apariencia|Apparence|Darstellung|Aspetto|Utseende|모양
+Language|Idioma|Langue|Sprache|Lingua|Språk|언어
+System|Sistema|Système|System|Sistema|System|시스템
+Theme|Tema|Thème|Design|Tema|Tema|테마
+Accent color|Color de acento|Couleur d'accentuation|Akzentfarbe|Colore principale|Aksentfarge|강조 색상
+Density|Densidad|Densité|Dichte|Densità|Tetthet|밀도
+Corners|Esquinas|Angles|Ecken|Angoli|Hjørner|모서리
+App icon|Icono de la app|Icône de l'app|App-Symbol|Icona dell'app|Appikon|앱 아이콘
+Higher contrast|Alto contraste|Contraste élevé|Hoher Kontrast|Contrasto elevato|Høyere kontrast|고대비
+Animations|Animaciones|Animations|Animationen|Animazioni|Animasjoner|애니메이션
+Use 24-hour clock|Usar reloj de 24 horas|Format 24 heures|24-Stunden-Uhr verwenden|Usa formato 24 ore|Bruk 24-timersklokke|24시간 형식 사용
+Background tracking|Seguimiento en segundo plano|Suivi en arrière-plan|Hintergrundverfolgung|Tracciamento in background|Bakgrunnssporing|백그라운드 추적
+Pause tracking|Pausar seguimiento|Mettre le suivi en pause|Verfolgung pausieren|Metti in pausa il tracciamento|Sett sporing på pause|추적 일시 중지
+Resume tracking|Reanudar seguimiento|Reprendre le suivi|Verfolgung fortsetzen|Riprendi tracciamento|Fortsett sporing|추적 재개
+Auto-detect games in launcher libraries|Detectar juegos automáticamente en lanzadores|Détecter automatiquement les jeux dans les lanceurs|Spiele in Launcher-Bibliotheken automatisch erkennen|Rileva automaticamente i giochi nei launcher|Oppdag spill automatisk i launchere|런처 라이브러리에서 게임 자동 감지
+Keep running in system tray when closed|Mantener en la bandeja del sistema al cerrar|Garder dans la zone de notification à la fermeture|Beim Schließen im Infobereich weiterlaufen|Mantieni nell'area di notifica alla chiusura|Hold åpen i systemstatusfeltet ved lukking|닫을 때 시스템 트레이에서 계속 실행
+Start minimized to tray|Iniciar minimizado en la bandeja|Démarrer réduit dans la zone de notification|Minimiert im Infobereich starten|Avvia ridotto nell'area di notifica|Start minimert i systemstatusfeltet|트레이로 최소화하여 시작
+Scan interval (seconds)|Intervalo de escaneo (segundos)|Intervalle d'analyse (secondes)|Scan-Intervall (Sekunden)|Intervallo di scansione (secondi)|Skanneintervall (sekunder)|스캔 간격(초)
+Minimum session length (seconds)|Duración mínima de sesión (segundos)|Durée minimale de session (secondes)|Minimale Sitzungsdauer (Sekunden)|Durata minima della sessione (secondi)|Minimum lengde på økt (sekunder)|최소 세션 길이(초)
+Kiro only checks executable names and paths every few seconds — no window hooks, no overlays, minimal CPU & RAM.|Kiro solo comprueba nombres y rutas de ejecutables cada pocos segundos: sin hooks, sin overlays y con mínimo uso de CPU y RAM.|Kiro vérifie uniquement les noms et chemins des exécutables toutes les quelques secondes — sans hooks, sans overlays, avec un minimum de CPU et de RAM.|Kiro prüft alle paar Sekunden nur Dateinamen und Pfade – keine Hooks, keine Overlays, minimaler CPU- und RAM-Verbrauch.|Kiro controlla solo nomi e percorsi degli eseguibili ogni pochi secondi: nessun hook, nessun overlay, minimo uso di CPU e RAM.|Kiro sjekker bare kjørbarnavn og stier med noen sekunders mellomrom – ingen hooks, ingen overlegg, minimalt CPU- og RAM-bruk.|Kiro는 몇 초마다 실행 파일 이름과 경로만 확인합니다 — 훅이나 오버레이 없이 CPU 및 RAM 사용량을 최소화합니다.
+Ignored executables|Ejecutables ignorados|Exécutables ignorés|Ignorierte ausführbare Dateien|Eseguibili ignorati|Ignorerte kjørbare filer|무시할 실행 파일
+e.g. launcher.exe|p. ej. launcher.exe|ex. launcher.exe|z. B. launcher.exe|es. launcher.exe|f.eks. launcher.exe|예: launcher.exe
+Ignore|Ignorar|Ignorer|Ignorieren|Ignora|Ignorer|무시
+Remove|Quitar|Retirer|Entfernen|Rimuovi|Fjern|제거
+Custom game rules|Reglas personalizadas de juegos|Règles de jeu personnalisées|Benutzerdefinierte Spielregeln|Regole di gioco personalizzate|Egendefinerte spillregler|사용자 지정 게임 규칙
+exe (e.g. game.exe)|exe (p. ej. game.exe)|exe (ex. game.exe)|exe (z. B. game.exe)|exe (es. game.exe)|exe (f.eks. game.exe)|exe(예: game.exe)
+Display title|Nombre visible|Titre affiché|Anzeigename|Nome visualizzato|Visningsnavn|표시 이름
+Category|Categoría|Catégorie|Kategorie|Categoria|Kategori|카테고리
+Add rule|Añadir regla|Ajouter une règle|Regel hinzufügen|Aggiungi regola|Legg til regel|규칙 추가
+Remove rule|Eliminar regla|Supprimer la règle|Regel entfernen|Rimuovi regola|Fjern regel|규칙 제거
+Data & backup|Datos y copias|Données et sauvegarde|Daten & Sicherung|Dati e backup|Data og sikkerhetskopi|데이터 및 백업
+Database size|Tamaño de la base de datos|Taille de la base de données|Datenbankgröße|Dimensione database|Databasestørrelse|데이터베이스 크기
+Export JSON backup|Exportar copia JSON|Exporter une sauvegarde JSON|JSON-Sicherung exportieren|Esporta backup JSON|Eksporter JSON-sikkerhetskopi|JSON 백업 내보내기
+Import JSON backup|Importar copia JSON|Importer une sauvegarde JSON|JSON-Sicherung importieren|Importa backup JSON|Importer JSON-sikkerhetskopi|JSON 백업 가져오기
+Export games CSV|Exportar juegos CSV|Exporter les jeux CSV|Spiele als CSV exportieren|Esporta giochi CSV|Eksporter spill CSV|게임 CSV 내보내기
+Export sessions CSV|Exportar sesiones CSV|Exporter les sessions CSV|Sitzungen als CSV exportieren|Esporta sessioni CSV|Eksporter økter CSV|세션 CSV 내보내기
+About|Acerca de|À propos|Über|Informazioni|Om|정보
+Application|Aplicación|Application|Anwendung|Applicazione|Program|애플리케이션
+Version|Versión|Version|Version|Versione|Versjon|버전
+Design|Diseño|Design|Design|Design|Design|디자인
+License|Licencia|Licence|Lizenz|Licenza|Lisens|라이선스
+Website|Sitio web|Site web|Website|Sito web|Nettsted|웹사이트
+Open|Abrir|Ouvrir|Öffnen|Apri|Åpne|열기
+Check for updates|Buscar actualizaciones|Vérifier les mises à jour|Nach Updates suchen|Controlla aggiornamenti|Se etter oppdateringer|업데이트 확인
+Checking…|Comprobando…|Vérification…|Wird geprüft…|Controllo…|Sjekker…|확인 중…
+Check for new versions|Buscar nuevas versiones|Rechercher de nouvelles versions|Nach neuen Versionen suchen|Cerca nuove versioni|Se etter nye versjoner|새 버전 확인
+Kiro {} is available|Kiro {} está disponible|Kiro {} est disponible|Kiro {} ist verfügbar|Kiro {} è disponibile|Kiro {} er tilgjengelig|Kiro {} 버전을 사용할 수 있습니다
+Install now|Instalar ahora|Installer maintenant|Jetzt installieren|Installa ora|Installer nå|지금 설치
+Downloading…|Descargando…|Téléchargement…|Wird heruntergeladen…|Download…|Laster ned…|다운로드 중…
+Download|Descargar|Télécharger|Herunterladen|Scarica|Last ned|다운로드
+Skip this version|Omitir esta versión|Ignorer cette version|Diese Version überspringen|Salta questa versione|Hopp over denne versjonen|이 버전 건너뛰기
+Kiro is up to date.|Kiro está actualizado.|Kiro est à jour.|Kiro ist auf dem neuesten Stand.|Kiro è aggiornato.|Kiro er oppdatert.|Kiro가 최신 버전입니다.
+Could not check for new versions. Try again later.|No se pudo comprobar si hay nuevas versiones. Inténtalo más tarde.|Impossible de vérifier les nouvelles versions. Réessayez plus tard.|Nach neuen Versionen konnte nicht gesucht werden. Versuche es später erneut.|Impossibile verificare nuove versioni. Riprova più tardi.|Kunne ikke se etter nye versjoner. Prøv igjen senere.|새 버전을 확인할 수 없습니다. 나중에 다시 시도하세요.
+The update could not be installed: {}|No se pudo instalar la actualización: {}|La mise à jour n'a pas pu être installée : {}|Das Update konnte nicht installiert werden: {}|Impossibile installare l'aggiornamento: {}|Oppdateringen kunne ikke installeres: {}|업데이트를 설치할 수 없습니다: {}
+Kiro closes, updates and opens again by itself.|Kiro se cierra, se actualiza y se vuelve a abrir solo.|Kiro se ferme, se met à jour et se rouvre automatiquement.|Kiro schließt sich, aktualisiert sich und startet automatisch neu.|Kiro si chiude, si aggiorna e si riapre da solo.|Kiro lukkes, oppdateres og åpnes igjen av seg selv.|Kiro가 자동으로 종료, 업데이트 및 다시 시작됩니다.
+Kiro asks GitHub about once a day whether a newer version is out. Nothing about you or your data is sent.|Kiro pregunta a GitHub aproximadamente una vez al día si hay una versión más reciente. No se envía nada sobre ti ni tus datos.|Kiro demande à GitHub environ une fois par jour si une nouvelle version est sortie. Aucune donnée personnelle n'est envoyée.|Kiro fragt etwa einmal täglich bei GitHub nach einer neueren Version. Es werden keine persönlichen Daten gesendet.|Kiro chiede a GitHub circa una volta al giorno se esiste una versione più recente. Non viene inviato alcun dato personale.|Kiro spør GitHub omtrent én gang om dagen om det finnes en nyere versjon. Ingenting om deg eller dataene dine sendes.|Kiro는 하루에 한 번 정도 GitHub에서 새 버전을 확인합니다. 사용자나 데이터에 관한 정보는 전송되지 않습니다.
+What's new|Novedades|Nouveautés|Neuigkeiten|Novità|Nytt|새로운 기능
+Open Kiro|Abrir Kiro|Ouvrir Kiro|Kiro öffnen|Apri Kiro|Åpne Kiro|Kiro 열기
+Quit|Salir|Quitter|Beenden|Esci|Avslutt|종료
+Kiro 記録 · Idle|Kiro 記録 · Inactivo|Kiro 記録 · Inactif|Kiro 記録 · Inaktiv|Kiro 記録 · Inattivo|Kiro 記録 · Inaktiv|Kiro 記録 · 대기 중
+Kiro 記録 · Paused|Kiro 記録 · En pausa|Kiro 記録 · En pause|Kiro 記録 · Pausiert|Kiro 記録 · In pausa|Kiro 記録 · Pauset|Kiro 記録 · 일시 중지
+Playing: {}|Jugando: {}|En jeu : {}|Spielt: {}|In gioco: {}|Spiller: {}|플레이 중: {}
