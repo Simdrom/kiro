@@ -19,6 +19,7 @@ Pause tracking|Pausar seguimiento|Mettre le suivi en pause|Verfolgung pausieren|
 Resume tracking|Reanudar seguimiento|Reprendre le suivi|Verfolgung fortsetzen|Riprendi tracciamento|Fortsett sporing|추적 재개
 Auto-detect games in launcher libraries|Detectar juegos automáticamente en lanzadores|Détecter automatiquement les jeux dans les lanceurs|Spiele in Launcher-Bibliotheken automatisch erkennen|Rileva automaticamente i giochi nei launcher|Oppdag spill automatisk i launchere|런처 라이브러리에서 게임 자동 감지
 Keep running in system tray when closed|Mantener en la bandeja del sistema al cerrar|Garder dans la zone de notification à la fermeture|Beim Schließen im Infobereich weiterlaufen|Mantieni nell'area di notifica alla chiusura|Hold åpen i systemstatusfeltet ved lukking|닫을 때 시스템 트레이에서 계속 실행
+Start with Windows|Iniciar con Windows|Démarrer avec Windows|Mit Windows starten|Avvia con Windows|Start med Windows|Windows 시작 시 자동 실행
 Start minimized to tray|Iniciar minimizado en la bandeja|Démarrer réduit dans la zone de notification|Minimiert im Infobereich starten|Avvia ridotto nell'area di notifica|Start minimert i systemstatusfeltet|트레이로 최소화하여 시작
 Scan interval (seconds)|Intervalo de escaneo (segundos)|Intervalle d'analyse (secondes)|Scan-Intervall (Sekunden)|Intervallo di scansione (secondi)|Skanneintervall (sekunder)|스캔 간격(초)
 Minimum session length (seconds)|Duración mínima de sesión (segundos)|Durée minimale de session (secondes)|Minimale Sitzungsdauer (Sekunden)|Durata minima della sessione (secondi)|Minimum lengde på økt (sekunder)|최소 세션 길이(초)

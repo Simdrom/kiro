@@ -13,7 +13,7 @@ use crate::i18n::{t, tf};
 use crate::system::{SysEvent, Tray};
 use crate::theme::{self, Palette, blend};
 use crate::tracker::{ActiveGame, TrackerConfig, TrackerEvent, TrackerHandle};
-use crate::{format, icon, icons, ui, updates, widgets};
+use crate::{format, icon, icons, system, ui, updates, widgets};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route {
@@ -214,9 +214,13 @@ impl App {
     }
 
     pub fn apply_settings(&mut self, next: Settings, icon_changed: bool, ctx: &egui::Context) {
+        let start_hidden_changed = self.settings.start_hidden != next.start_hidden;
         self.settings = next;
         crate::i18n::set(&self.settings.language);
         let _ = self.store.save_settings(&self.settings);
+        if start_hidden_changed && system::is_autostart_enabled() {
+            let _ = system::set_autostart(true, self.settings.start_hidden);
+        }
         let sys_dark = ctx.system_theme().map(|t| t == egui::Theme::Dark).unwrap_or(self.last_system_dark);
         self.p = Palette::from_settings(&self.settings, sys_dark);
         theme::apply(ctx, &self.p, self.settings.animations);

@@ -8,6 +8,59 @@ use interprocess::local_socket::{GenericFilePath, ListenerOptions, Stream, ToFsN
 use crate::i18n::t;
 
 pub const APP_ID: &str = "dev.simdrom.kiro";
+#[cfg(windows)]
+const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(windows)]
+const RUN_VALUE: &str = "Kiro";
+
+/// Whether launching automatically at sign-in is supported on this platform.
+pub fn autostart_supported() -> bool {
+    cfg!(windows)
+}
+
+/// Format the command string stored in the Windows `Run` key.
+#[cfg(windows)]
+fn format_run_command(exe: &std::path::Path, hidden: bool) -> String {
+    if hidden { format!("\"{}\" --hidden", exe.display()) } else { format!("\"{}\"", exe.display()) }
+}
+
+/// Returns `true` if Windows is configured to launch this Kiro executable at sign-in.
+pub fn is_autostart_enabled() -> bool {
+    #[cfg(windows)]
+    {
+        let Ok(exe) = std::env::current_exe() else { return false };
+        let Ok(key) = windows_registry::CURRENT_USER.open(RUN_KEY) else { return false };
+        let Ok(cmd) = key.get_string(RUN_VALUE) else { return false };
+        cmd.to_lowercase().contains(&exe.to_string_lossy().to_lowercase())
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+/// Enable or disable launching this Kiro executable automatically when signing in to Windows.
+pub fn set_autostart(enabled: bool, hidden: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let hive = windows_registry::CURRENT_USER;
+        if enabled {
+            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+            let key = hive.create(RUN_KEY).map_err(|e| e.to_string())?;
+            key.set_string(RUN_VALUE, format_run_command(&exe, hidden)).map_err(|e| e.to_string())?;
+        } else if let Ok(key) = hive.options().read().write().open(RUN_KEY)
+            && key.get_string(RUN_VALUE).is_ok()
+        {
+            key.remove_value(RUN_VALUE).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (enabled, hidden);
+        Err("Autostart is only supported on Windows.".to_owned())
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SysEvent {
@@ -171,4 +224,20 @@ impl Tray {
     }
 
     pub fn set_status(&self, _text: &str, _paused: bool) {}
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::format_run_command;
+    use std::path::Path;
+
+    #[test]
+    fn formats_run_command_with_and_without_hidden_flag() {
+        let exe = Path::new(r"C:\Users\Test\AppData\Local\Programs\Kiro\kiro.exe");
+        assert_eq!(format_run_command(exe, false), r#""C:\Users\Test\AppData\Local\Programs\Kiro\kiro.exe""#);
+        assert_eq!(
+            format_run_command(exe, true),
+            r#""C:\Users\Test\AppData\Local\Programs\Kiro\kiro.exe" --hidden"#
+        );
+    }
 }
