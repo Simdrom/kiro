@@ -6,7 +6,7 @@ use kiro_core::{AppIcon, Corners, Density, Launcher, Theme, Tint};
 use crate::app::App;
 use crate::i18n::{self, t, tf};
 use crate::widgets::{self, card, fact, note, section, separator};
-use crate::{format, icons, updates};
+use crate::{format, icons, system, updates};
 
 pub fn show(app: &mut App, ui: &mut Ui) {
     let p = app.p;
@@ -107,6 +107,15 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 t("Keep running in system tray when closed"),
                 &mut s.close_to_tray,
             );
+            if system::autostart_supported() {
+                separator(ui, &p);
+                let mut autostart = system::is_autostart_enabled();
+                if widgets::toggle_row(ui, &p, icons::PLAY, t("Start with Windows"), &mut autostart)
+                    && let Err(e) = system::set_autostart(autostart, s.start_hidden)
+                {
+                    app.toast(e);
+                }
+            }
             separator(ui, &p);
             changed |= widgets::toggle_row(
                 ui,
