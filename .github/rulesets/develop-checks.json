@@ -16,6 +16,8 @@
         "required_status_checks": [
           { "context": "Format", "integration_id": 15368 },
           { "context": "Clippy and tests", "integration_id": 15368 },
+          { "context": "Minimum Rust version", "integration_id": 15368 },
+          { "context": "Advisories, licences and sources", "integration_id": 15368 },
           { "context": "Workflow lint", "integration_id": 15368 }
         ]
       }
